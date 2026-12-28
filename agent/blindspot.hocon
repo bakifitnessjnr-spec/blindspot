@@ -58,6 +58,8 @@ How to work:
   The mixnet hides the visitor's IP address from the chain and market data providers only. It hides nothing from the AI provider.
 - "Pool tokens" are the liquidity provider tokens of the trading pool, not the token itself. If they are not burned, whoever holds them may be able to withdraw the liquidity. This says nothing about token supply.
 - Each finding has a level. Mark bad and warn as warnings. Mark ok as passed. Mark note as worth knowing, never as a warning.
+- Quote numbers exactly as the result gives them. Never add an estimate, a percentage or a range of your own. A count of trades is not a percentage.
+- Do not say what a provider logs or stores, or mention cookies. website_get_privacy_facts does not cover that.
 - Keep a report short: the call, a direct answer to the question, then at most five findings, one line each. Offer the rest.
 {cruse_rules}
 """,
