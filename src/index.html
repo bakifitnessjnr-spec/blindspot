@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Blindspot: check and watch BNB Chain tokens privately</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <strong class="brand">Blindspot</strong>
+  <nav aria-label="Sections">
+    <button type="button" data-view="check" aria-current="page">Check</button>
+    <button type="button" data-view="watch">Watching <span id="watchcount"></span></button>
+    <button type="button" data-view="scout">New pools</button>
+    <button type="button" data-view="records">My trades</button>
+  </nav>
+  <span id="status" role="status">Not connected to the mixnet</span>
+</header>
+<main>
+  <p id="message" role="alert" hidden></p>
+
+  <section id="v-check">
+    <div class="ask">
+      <h1>Check a token without telling anyone you’re looking.</h1>
+      <p>A dry-run buy and sell, contract traps, trading patterns and price history, with every lookup sent through the Nym mixnet. No wallet connection, nothing spent.</p>
+      <form id="form">
+        <label for="address">Token address on BNB Smart Chain</label>
+        <div class="row">
+          <input id="address" autocomplete="off" spellcheck="false" placeholder="0x…" required pattern="\s*0x[0-9a-fA-F]{40}\s*">
+          <button id="go" class="primary">Check token</button>
+        </div>
+        <fieldset>
+          <legend>Your trade size</legend>
+          <label><input type="radio" name="usd" value="50"> $50</label>
+          <label><input type="radio" name="usd" value="500" checked> $500</label>
+          <label><input type="radio" name="usd" value="5000"> $5,000</label>
+        </fieldset>
+      </form>
+      <ol class="route" aria-label="Path each lookup takes">
+        <li>Your browser</li><li>Entry gateway</li><li>Mix nodes</li><li>Exit</li><li>BNB Chain</li>
+      </ol>
+    </div>
+    <article id="report" hidden></article>
+    <div class="card">
+      <h2>What stays private</h2>
+      <dl>
+        <dt>Hidden from the data providers</dt><dd>Your IP address. They see a request from a mixnet exit.</dd>
+        <dt>Still visible to them</dt><dd>The token you look up, and any wallet address you choose to check.</dd>
+        <dt>Still visible to your network</dt><dd>That you use Nym, and that you loaded this page.</dd>
+        <dt>Kept on this device</dt><dd>Your watch list and trades. There is no server of ours.</dd>
+      </dl>
+      <button type="button" id="prove">Show my route is different</button>
+      <p id="proof" hidden></p>
+      <details><summary>Lookups sent this visit (<span id="count">0</span>)</summary><div class="scroll"><table id="traffic"></table></div></details>
+    </div>
+  </section>
+
+  <section id="v-watch" hidden>
+    <h1>Tokens you’re watching</h1>
+    <div class="card controls">
+      <label><input type="checkbox" id="auto"> Re-check every 10 minutes while this tab is open, and notify me of changes</label>
+      <label>Alert when price is down <input type="number" id="drop" min="1" max="99" value="20"> % from its high since I started watching</label>
+      <button type="button" id="all">Check all now</button>
+    </div>
+    <div id="board" class="board"></div>
+    <div id="repeat" class="card" hidden></div>
+  </section>
+
+  <section id="v-scout" hidden>
+    <h1>New pools, screened</h1>
+    <p>The newest BNB Chain pools, with the ones that fail basic tests set aside and the reason shown.</p>
+    <button type="button" id="scan" class="primary">Screen new pools</button>
+    <div id="pools"></div>
+  </section>
+
+  <section id="v-records" hidden>
+    <h1>My trades and tax estimate</h1>
+    <p>Type your trades to see gains matched first in, first out. They never leave this device.</p>
+    <form id="trade" class="card controls">
+      <label>Date <input type="date" name="date" required></label>
+      <label>Token <input name="token" required maxlength="20"></label>
+      <label>Side <select name="side"><option value="buy">Bought</option><option value="sell">Sold</option></select></label>
+      <label>Quantity <input type="number" name="qty" step="any" min="0.000000001" required></label>
+      <label>Total in USD <input type="number" name="total" step="any" min="0" required></label>
+      <button class="primary">Add trade</button>
+    </form>
+    <div class="card">
+      <label>Your tax rate <input type="number" id="rate" min="0" max="60" value="0"> %</label>
+      <div id="gains"></div>
+    </div>
+  </section>
+</main>
+<footer>Checks like these can miss things. They are signals, not financial, tax or legal advice. Links to BscScan open outside the mixnet.</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
