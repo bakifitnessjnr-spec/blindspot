@@ -54,3 +54,11 @@ test('missing data says why, is retried alone, and has a second source for pools
   assert.deepEqual(asked.filter((p) => !p.includes('trades') && !p.includes('ohlcv')), [], 'what already arrived is not fetched again');
   assert.equal(again.main.reserve, 9000);
 });
+
+test('an impossible holder figure is reported as unusable, not as data that never arrived', () => {
+  const info = parseInfo({ data: { attributes: { holders: { count: 1894203, distribution_percentage: { top_10: '1552.5676' } } } } });
+  const found = marketSignals({ info, errors: {} }).find((s) => s.id === 'holders');
+  assert.equal(found.title, 'Holder spread: no usable figure');
+  assert.match(found.detail, /1,894,203 holders/);
+  assert.doesNotMatch(found.detail, /did not arrive/);
+});

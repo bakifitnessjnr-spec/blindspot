@@ -6,6 +6,7 @@ const { chromium } = await import('playwright-core');
 const fakeNet = `
 let cb=()=>{}; export const onTraffic=f=>cb=f; export const connect=async()=>{}; export const rpc=null; let fails=1; export const backupPools=async()=>[];
 export const proveRoute=async()=>({direct:'203.0.113.7',mixed:'198.51.100.20'});
+export const tryBypass=async()=>true;
 let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 export const market=async(p)=>{
  const rel={base_token:{data:{id:'bsc_0x000000000000000000000000000000000000beef'}},dex:{data:{id:'pancakeswap_v2'}}};
