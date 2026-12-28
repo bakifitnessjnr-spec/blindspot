@@ -29,6 +29,16 @@ export class AssistantMount {
    */
   static async start() {
     const status = document.querySelector("#assistant-status");
+    // The Developer view shows only when the page is opened with ?admin=1. This keeps it
+    // out of visitors' way. It is not a lock: the code of a static site is public.
+    if (new URLSearchParams(location.search).get("admin") === "1") {
+      document.documentElement.dataset.admin = "";
+    } else {
+      try { localStorage.removeItem("nsweb-dev"); } catch {}
+      const url = new URL(location.href);
+      url.searchParams.delete("dev");
+      history.replaceState(null, "", url);
+    }
     const siteBase = new URL("./", import.meta.url).href;
     try {
       // Load the runtime here, so a missing or broken runtime is reported too.
