@@ -129,11 +129,14 @@ const check = (address, usd) => job('Connecting', async () => {
 });
 
 function countUp(node, to) {
-  if (still()) { node.textContent = money(to); return; }
+  node.textContent = money(to);
+  // Hidden tabs get few or no frames, and a half-counted figure would be a wrong one.
+  if (still() || document.hidden) return;
+  let done = false;
   const t0 = performance.now();
-  const tick = (now) => { const k = Math.min(1, (now - t0) / 800); node.textContent = money(Math.round(to * (1 - (1 - k) ** 3) * 100) / 100); if (k < 1) requestAnimationFrame(tick); };
+  const tick = (now) => { if (done) return; const k = Math.min(1, (now - t0) / 800); node.textContent = money(Math.round(to * (1 - (1 - k) ** 3) * 100) / 100); if (k < 1) requestAnimationFrame(tick); };
   requestAnimationFrame(tick);
-  node.textContent = money(to); // background tabs get no frames
+  setTimeout(() => { done = true; node.textContent = money(to); }, 900);
 }
 
 function render(c) {
@@ -331,3 +334,4 @@ $('#prove').onclick = () => {
 };
 addEventListener('resize', () => { renderWatch(); if (page() === 'chart') redraw(); });
 renderWatch(); renderGains(); route();
+$('#go').disabled = false; $('#go').textContent = 'Check token';

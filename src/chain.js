@@ -33,11 +33,12 @@ async function read(rpc, to, abi, functionName, args = []) {
 const maybe = (p) => p.catch((e) => { if (e.network) throw e; return null; });
 
 export async function findMarket(rpc, token) {
-  for (const quote of [A.wbnb, A.usdt]) {
-    const pair = await read(rpc, A.factory, dex, 'getPair', [token, quote]);
+  const quotes = [A.wbnb, A.usdt];
+  const pairs = await Promise.all(quotes.map((q) => read(rpc, A.factory, dex, 'getPair', [token, q])));
+  for (const [i, quote] of quotes.entries()) {
+    const pair = pairs[i];
     if (pair === A.zero) continue;
-    const [r0, r1] = await read(rpc, pair, dex, 'getReserves');
-    const t0 = await read(rpc, pair, dex, 'token0');
+    const [[r0, r1], t0] = await Promise.all([read(rpc, pair, dex, 'getReserves'), read(rpc, pair, dex, 'token0')]);
     const quoteReserve = t0.toLowerCase() === quote.toLowerCase() ? r0 : r1;
     if (quoteReserve === 0n) continue;
     const buy = quote === A.wbnb ? [A.wbnb, token] : [A.wbnb, A.usdt, token];
@@ -97,12 +98,11 @@ export async function inspect(rpc, address, usd, onStep = () => {}) {
   onStep('Reading the contract');
   const code = await rpc('eth_getCode', [token, 'latest']);
   if (code === '0x') throw new Error('No contract at that address on BNB Smart Chain.');
-  const symbol = await maybe(read(rpc, token, erc20, 'symbol'));
-  const supply = await maybe(read(rpc, token, erc20, 'totalSupply'));
+  const [symbol, supply, name, owner, slot] = await Promise.all([
+    ...['symbol', 'totalSupply', 'name', 'owner'].map((f) => maybe(read(rpc, token, erc20, f))),
+    rpc('eth_getStorageAt', [token, PROXY_SLOT, 'latest']),
+  ]);
   if (supply === null) throw new Error('That contract is not a token.');
-  const name = await maybe(read(rpc, token, erc20, 'name'));
-  const owner = await maybe(read(rpc, token, erc20, 'owner'));
-  const slot = await rpc('eth_getStorageAt', [token, PROXY_SLOT, 'latest']);
   const proxy = slot !== '0x' && BigInt(slot) !== 0n;
   const scanned = proxy ? await rpc('eth_getCode', ['0x' + slot.slice(-40), 'latest']) : code;
   const share = async (holder) => Number(((await read(rpc, token, erc20, 'balanceOf', [holder])) * 10000n) / (supply || 1n)) / 10000;
@@ -114,9 +114,11 @@ export async function inspect(rpc, address, usd, onStep = () => {}) {
   const report = { token, name, symbol, owner, renounced, ownerShare, proxy, traps: scanCode(scanned), market: null, exit: null, at: Date.now() };
   if (!market) return report;
 
-  const price = await bnbPrice(rpc);
-  const lpSupply = await read(rpc, market.pair, erc20, 'totalSupply');
-  const burned = (await read(rpc, market.pair, erc20, 'balanceOf', [A.dead])) + (await read(rpc, market.pair, erc20, 'balanceOf', [A.zero]));
+  const [price, lpSupply, dead, zero] = await Promise.all([
+    bnbPrice(rpc), read(rpc, market.pair, erc20, 'totalSupply'),
+    read(rpc, market.pair, erc20, 'balanceOf', [A.dead]), read(rpc, market.pair, erc20, 'balanceOf', [A.zero]),
+  ]);
+  const burned = dead + zero;
   report.market = {
     pair: market.pair,
     quote: market.quote === A.wbnb ? 'BNB' : 'USDT',
@@ -148,7 +150,7 @@ export function findings(r) {
   }
   if (r.proxy) add('warn', 'The code can be replaced', 'This is an upgradeable proxy.');
   const found = r.traps.filter((t) => t.found.length);
-  for (const t of found) add(r.renounced && !r.proxy ? 'note' : 'warn', t.label, `Function ${t.found.map((s) => s.split('(')[0]).join(', ')} exists${r.renounced ? '; ownership is given up, though other roles may remain' : ' and the contract has an owner'}.`);
+  for (const t of found) add(r.renounced && !r.proxy ? 'note' : 'warn', t.label, `Function ${[...new Set(t.found.map((s) => s.split('(')[0]))].join(', ')} exists${r.renounced ? '; ownership is given up, though other roles may remain' : ' and the contract has an owner'}.`);
   if (!found.length) add('ok', 'No common trap functions found', 'A scan of known function names. It cannot prove the code is safe.');
   if (r.renounced) add('note', 'No owner reported', 'owner() is empty or missing.');
   else if (r.ownerShare > 0.05) add('warn', `The owner holds ${pct(r.ownerShare)} of supply`, 'One wallet could move the price.');

@@ -87,7 +87,7 @@ export function marketSignals(m, size = 500, now = Date.now()) {
     }
     if (main.volume24 !== null && main.reserve) {
       const turn = main.volume24 / main.reserve;
-      add('turn', turn > 50 ? 'bad' : turn > 10 ? 'warn' : 'ok', `Daily volume is ${turn.toFixed(turn < 10 ? 1 : 0)}× the pool`, 'Volume far above liquidity is hard to produce honestly.', 'Caution above 10×, danger above 50×.');
+      add('turn', turn > 50 ? 'bad' : turn > 10 ? 'warn' : 'ok', turn < 0.1 ? 'Daily volume is under a tenth of the pool' : `Daily volume is ${turn.toFixed(turn < 10 ? 1 : 0)}× the pool`, 'Volume far above liquidity is hard to produce honestly.', 'Caution above 10×, danger above 50×.');
     }
     const others = m.pools.filter((p) => p !== main && p.reserve > 5000 && p.price && p.volume24 > 0);
     if (others.length && main.price) {

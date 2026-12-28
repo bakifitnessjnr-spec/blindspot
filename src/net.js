@@ -14,7 +14,7 @@ export function connect() {
   return tunnel;
 }
 
-export async function privateFetch(url, init, what) {
+export async function privateFetch(url, init, what, limit = 45000) {
   await connect();
   const entry = { host: new URL(url).host, what, ms: null, ok: null };
   log.push(entry); emit();
@@ -22,7 +22,7 @@ export async function privateFetch(url, init, what) {
   try {
     const res = await Promise.race([
       mixFetch(url, init),
-      new Promise((_, no) => setTimeout(() => no(new Error('timed out after 45 s')), 45000)),
+      new Promise((_, no) => setTimeout(() => no(new Error(`timed out after ${limit / 1000} s`)), limit)),
     ]);
     entry.ok = res.ok;
     return res;
@@ -34,23 +34,44 @@ export async function privateFetch(url, init, what) {
   }
 }
 
+// A revert is an answer about the contract. Anything else means this node did not serve us.
+const REVERT = /revert|invalid opcode|out of gas|invalid jump/i;
 let id = 0;
 let node = 0;
-export async function rpc(method, params) {
+
+/** One POST for one or many calls, moving to the other node if this one does not serve it. */
+async function send(calls, first) {
   let last;
   for (let i = 0; i < RPCS.length; i++) {
+    const at = (first + i) % RPCS.length;
     try {
-      const res = await privateFetch(RPCS[node], { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: ++id, method, params }) }, method);
-      if (!res.ok) throw Object.assign(new Error(`${RPCS[node]} answered ${res.status}`), { network: true });
-      const body = await res.json();
-      if (body.error) throw new Error(body.error.message);
-      return body.result;
+      const body = calls.map((c) => ({ jsonrpc: '2.0', id: c.id, method: c.method, params: c.params }));
+      const what = calls.length > 1 ? `${calls.length} contract reads` : calls[0].method;
+      const res = await privateFetch(RPCS[at], { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body.length > 1 ? body : body[0]) }, what, 25000);
+      if (!res.ok) throw new Error(`${RPCS[at]} answered ${res.status}`);
+      const answers = [await res.json()].flat();
+      const matched = calls.map((c) => answers.find((a) => a.id === c.id));
+      const refused = matched.find((a) => !a || (a.error && !REVERT.test(a.error.message)));
+      if (refused !== undefined || matched.includes(undefined)) throw new Error(refused?.error?.message || `${RPCS[at]} sent an incomplete answer`);
+      node = at;
+      matched.forEach((a, n) => (a.error ? calls[n].no(new Error(a.error.message)) : calls[n].yes(a.result)));
+      return;
     } catch (e) {
-      if (!e.network) throw e;
-      last = e; node = (node + 1) % RPCS.length;
+      last = Object.assign(e, { network: true });
     }
   }
-  throw last;
+  calls.forEach((c) => c.no(last));
+}
+
+// Calls made in the same tick travel together, which saves a mixnet round trip for each.
+let queue = [];
+export function rpc(method, params) {
+  return new Promise((yes, no) => {
+    const call = { id: ++id, method, params, yes, no };
+    // The dry run (with a state override) goes alone, to the node that serves it reliably.
+    if (params.length > 2) { send([call], 1); return; }
+    if (queue.push(call) === 1) queueMicrotask(() => { const calls = queue; queue = []; send(calls, node); });
+  });
 }
 
 export async function market(path, what) {
