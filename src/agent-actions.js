@@ -54,6 +54,43 @@ async function checkToken({ address, tradeUsd = 500 }) {
   return last;
 }
 
+// Each chat message gets 90 seconds, and a lookup through the mixnet can use most of
+// that. A slow check carries on after the answer, and the report lands on the page.
+export const ANSWER_WITHIN = 40000;
+let running = null;
+
+async function checkWithinLimit(args) {
+  const key = `${args.address}:${args.tradeUsd ?? ''}`.toLowerCase();
+  if (running?.key !== key) {
+    const job = { key, address: args.address, failed: null };
+    job.done = checkToken(args)
+      .catch((e) => { job.failed = e.message; throw e; })
+      .finally(() => { if (running === job && !job.failed) running = null; });
+    job.done.catch(() => {});
+    running = job;
+  }
+  const job = running;
+  let timer;
+  const late = new Promise((yes) => { timer = setTimeout(() => yes({ ok: true, stillChecking: job.address, note: 'No result yet. The report will appear on the page when the lookup finishes. Tell the visitor to ask again in a minute. Say nothing about the token until then.' }), ANSWER_WITHIN); });
+  try {
+    return await Promise.race([job.done, late]);
+  } catch (e) {
+    if (running === job) running = null;
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function lastCheck() {
+  if (running?.failed) {
+    const { address, failed } = running;
+    running = null;
+    return { report: last, failedCheck: { address, reason: failed } };
+  }
+  return { report: last, ...(running ? { stillChecking: running.address } : {}) };
+}
+
 async function newPools() {
   await connect();
   const rows = screenNewPools(await market('/new_pools', 'new pools')).slice(0, 15)
@@ -72,15 +109,18 @@ function privacyFacts() {
 }
 
 export function registerActions(actions) {
+  // Join the mixnet as the page opens, so the first question does not pay for it.
+  // Nothing about the visitor's question is sent by connecting.
+  connect().catch(() => {});
   const none = { type: 'object', properties: {}, additionalProperties: false };
   actions.register({
     name: 'check_token', effect: 'write', timeoutMs: 180000,
-    description: 'Check a BNB Smart Chain token: dry-run buy and sell, contract traps and market signals, looked up over the Nym mixnet. Shows the report on the page. Takes up to a few minutes. Call it when the visitor gives a token address. Signs and spends nothing.',
+    description: 'Check a BNB Smart Chain token: dry-run buy and sell, contract traps and market signals, looked up over the Nym mixnet. Shows the report on the page. If it answers stillChecking, no result exists yet. Call it when the visitor gives a token address. Signs and spends nothing.',
     inputSchema: { type: 'object', additionalProperties: false, required: ['address'], properties: {
       address: { type: 'string', minLength: 42, maxLength: 42, description: 'Token contract address from the visitor or from website_screen_new_pools.' },
       tradeUsd: { type: 'number', minimum: 10, maximum: 100000, description: 'Trade size in US dollars. Leave out unless the visitor gave one (default 500).' },
     } },
-    execute: checkToken,
+    execute: checkWithinLimit,
   });
   actions.register({
     name: 'screen_new_pools', effect: 'write', timeoutMs: 180000,
@@ -90,7 +130,7 @@ export function registerActions(actions) {
   actions.register({
     name: 'get_last_check', effect: 'read',
     description: 'Return the last token report made during this visit, or none. Call it for follow-up questions, since earlier tool results are not kept.',
-    inputSchema: none, execute: () => ({ report: last }),
+    inputSchema: none, execute: lastCheck,
   });
   actions.register({
     name: 'get_privacy_facts', effect: 'read',
