@@ -16,8 +16,13 @@ The home page shows the last check and watched tokens, and each feature has its 
 - **New pool screen**, **case file** export, and a first-in-first-out **trade record** with tax estimate and CSV.
 
 ## How Nym is used
-Every chain and market lookup goes through `@nymproject/mix-fetch` (`src/net.js`). There is no direct fallback.
-The one direct request is the optional routing proof, which asks first and compares the IP a site sees each way.
+Every chain and market lookup goes through `@nymproject/mix-fetch` (`src/net.js`). There is no fallback to a direct request.
+
+**Bypass prevention.** The app page carries a Content Security Policy that does not list any chain node or data service, so the browser itself refuses a direct request to them. The Privacy page has a button that tries one and shows the refusal. `tests/routing.test.mjs` checks the policy and that no other file makes requests.
+
+**Routing report.** Results are in [ROUTING.md](ROUTING.md). `routing.html` lists every request and its way (mixnet or clearnet, with the reason), compares the source IP seen by an echo service, and times five real flows both ways. It sends direct requests on purpose, so it is a separate page.
+
+The policy does allow secure WebSockets and Nym's own directory hosts, which the mixnet client needs to connect.
 
 ## What stays private, and what does not
 Data providers do not see your IP address. They do see the token you ask about.
@@ -28,6 +33,6 @@ PancakeSwap V2 pools against BNB or USDT only. The trap scan matches known funct
 The dry run is made by a contract, so tokens that block contracts can look unsellable.
 
 ## Run
-    npm install --force   # ganache, used only by the tests, lists a macOS-only file
+    npm install
     npm run build     # output in dist/
     npm test
