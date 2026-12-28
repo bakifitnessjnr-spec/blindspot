@@ -93,3 +93,5 @@ nav a[aria-current]{background:var(--ink);color:#fff}
 article{background:var(--paper);border-radius:6px;padding:20px 24px;margin-bottom:20px}
 section:not([hidden]){animation:rise .3s both}
 @media (min-width:700px){nav{flex-wrap:wrap;overflow:visible}}
+
+#text{width:100%;margin-top:12px;font:13px/1.5 ui-monospace,monospace}

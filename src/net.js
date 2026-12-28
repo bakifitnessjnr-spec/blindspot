@@ -107,3 +107,19 @@ export async function proveRoute() {
   const direct = ip(await (await fetch(url)).text()); // the one deliberate direct request
   return { direct, mixed };
 }
+
+/** Try the thing the app must never do, and report whether the browser refused it. */
+export async function tryBypass() {
+  let byPolicy = false;
+  const seen = (e) => { if (e.blockedURI.startsWith(new URL(RPCS[0]).origin)) byPolicy = true; };
+  document.addEventListener('securitypolicyviolation', seen);
+  try {
+    await fetch(RPCS[0], { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_blockNumber', params: [] }) });
+    return false;
+  } catch {
+    await new Promise((r) => setTimeout(r, 100));
+    return byPolicy;
+  } finally {
+    document.removeEventListener('securitypolicyviolation', seen);
+  }
+}

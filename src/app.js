@@ -3,7 +3,7 @@ import { loadMarket, candles, screenNewPools } from './market.js';
 import { marketSignals, verdict, wallets, repeatWallets } from './signals.js';
 import { gains, csv, caseFile, replay } from './records.js';
 import { drawCandles, fmtPrice } from './chart.js';
-import { rpc, connect, market, backupPools, proveRoute, onTraffic } from './net.js';
+import { rpc, connect, market, backupPools, proveRoute, tryBypass, onTraffic } from './net.js';
 
 const $ = (s) => document.querySelector(s);
 // Token names and error text come from strangers, so everything goes in as text, never as HTML.
@@ -347,3 +347,12 @@ $('#prove').onclick = () => {
 addEventListener('resize', () => { renderWatch(); if (page() === 'chart') redraw(); });
 renderWatch(); renderGains(); route();
 $('#go').disabled = false; $('#go').textContent = 'Check token';
+
+$('#bypass').addEventListener('click', async () => {
+  const p = $('#bypassed');
+  p.textContent = 'Sending a direct request to a BNB Chain node';
+  p.hidden = false;
+  p.textContent = (await tryBypass())
+    ? 'Blocked. Your browser refused the direct request under this page\u2019s security policy, so nothing was sent.'
+    : 'Not blocked by the security policy. Do not rely on this page to hide your address.';
+});

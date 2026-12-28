@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Blindspot routing report</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><strong class="brand">Blindspot</strong> <a href="./#/privacy">Back to the app</a></header>
+<main>
+  <h1>Routing report</h1>
+  <div class="card">
+    <h2>Every request, and the way it goes</h2>
+    <div class="scroll"><table>
+      <tr><th>Request</th><th>Way</th><th>Why</th></tr>
+      <tr><td>BNB Chain reads and the buy and sell dry run</td><td>Mixnet</td><td>Would tie your address to the token.</td></tr>
+      <tr><td>GeckoTerminal pools, trades, candles, token details, new pools</td><td>Mixnet</td><td>Same reason.</td></tr>
+      <tr><td>DexScreener, the second pool source</td><td>Mixnet</td><td>Same reason.</td></tr>
+      <tr><td>Loading this site from GitHub Pages</td><td>Clearnet</td><td>The mixnet client is part of the site, so the site has to arrive first. No token is in the request.</td></tr>
+      <tr><td>Nym directory and gateway connection</td><td>Clearnet</td><td>This is how the mixnet is joined.</td></tr>
+      <tr><td>Route proof to cloudflare.com, on button press</td><td>Both</td><td>Shows the two addresses side by side.</td></tr>
+      <tr><td>BscScan links you tap</td><td>Clearnet</td><td>Your browser opens them as normal pages.</td></tr>
+      <tr><td>This report's comparison, on button press</td><td>Both</td><td>It measures the difference, using a public example token.</td></tr>
+    </table></div>
+    <p>In the app, the browser's security policy refuses direct requests to chain nodes and data services. Use "Try to bypass the mixnet" on the Privacy page to see it.</p>
+  </div>
+  <div class="card">
+    <h2>Measure it yourself</h2>
+    <p>This sends the same public questions about the CAKE token both ways, three times each. The direct ones show your address to those services, as any ordinary website would.</p>
+    <button type="button" id="run">Run the comparison</button>
+    <p id="progress" role="status"></p>
+    <div class="scroll"><table id="times"></table></div>
+    <textarea id="text" rows="10" readonly hidden aria-label="Report as text"></textarea>
+  </div>
+</main>
+<script type="module" src="routing.js"></script>
+</body>
+</html>

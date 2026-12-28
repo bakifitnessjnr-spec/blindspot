@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
+<!-- Bypass prevention: the browser refuses any direct request to a chain node or market data service. -->
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' data: blob: wss: https://validator.nymtech.net https://*.nymtech.net https://nymvpn.com https://nym-frontdoor.vercel.app https://nym-frontdoor.global.ssl.fastly.net https://nymvpn-frontdoor.global.ssl.fastly.net https://cdn1.media-platform.net https://edge1.streaming-gateway.com https://1.1.1.1 https://8.8.8.8 https://9.9.9.9 https://www.cloudflare.com">
 <title>Blindspot: check and watch BNB Chain tokens privately</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -146,6 +148,9 @@
       </dl>
       <button type="button" id="prove">Show my route is different</button>
       <p id="proof" hidden></p>
+      <button type="button" id="bypass">Try to bypass the mixnet</button>
+      <p id="bypassed" role="status" hidden></p>
+      <p><a href="routing.html">Routing report: every request this app makes, and how fast it is each way</a></p>
       <details><summary>Lookups sent this visit (<span id="count">0</span>)</summary><div class="scroll"><table id="traffic"></table></div></details>
     </div>
   </section>
