@@ -1,0 +1,81 @@
+{
+  "brand": "Blindspot Assistant",
+  "networks": [
+    {
+      "name": "blindspot",
+      "front_man": "blindspot_guide",
+      "hocon": "./blindspot.network.json",
+      "description": "Ask about a BNB Chain token. Chain and market lookups go through the Nym mixnet.",
+      "tags": [
+        "agentified-website",
+        "bnb-chain",
+        "token-safety",
+        "privacy"
+      ],
+      "sample_queries": [
+        "Can I sell this token if I buy it? 0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82",
+        "Show me the newest pools and what looks wrong with them",
+        "Who can see what I ask here?",
+        "Buy 100 dollars of this token for me"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "blindspot",
+    "front_man": "blindspot_guide",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#4a35d4"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "blindspot",
+        "front_man": "blindspot_guide",
+        "aliases": [
+          "blindspot",
+          "blindspot_guide"
+        ],
+        "url": "blindspot"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "check_token",
+      "screen_new_pools",
+      "get_last_check",
+      "get_privacy_facts"
+    ]
+  }
+}
