@@ -17,10 +17,10 @@ The home page shows the last check and watched tokens, and each feature has its 
 
 ## The agent page (`agent/`)
 An open agentic website (spec MVP profile 0.3): ask about a token in plain language. One agent network,
-[`agent/blindspot.hocon`](agent/blindspot.hocon), runs in the visitor's browser with the visitor's own
-model key. Its actions (`src/agent-actions.js`) reuse the checker's code, so chain and market lookups
-still go through Nym. **The chat does not:** messages and results go straight to the chosen AI provider,
-which sees the visitor's IP address and the token asked about. The main checker uses no AI.
+[`agent/blindspot.hocon`](agent/blindspot.hocon), runs in the visitor's browser. The model is reached through a small relay
+([`relay/`](relay/), on Vercel) that holds the key, so visitors need none. Its actions (`src/agent-actions.js`) reuse the checker's code, so chain and market lookups
+still go through Nym. **The chat does not:** messages and results go through the relay to the AI provider,
+so the relay sees the visitor's IP address and both see the token asked about. The main checker uses no AI.
 
 `agent/runtime/` is the browser runtime from
 [cognizant-ai-labs/agentic-web](https://github.com/cognizant-ai-labs/agentic-web), unchanged, under its own
