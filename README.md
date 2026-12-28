@@ -36,3 +36,7 @@ The dry run is made by a contract, so tokens that block contracts can look unsel
     npm install
     npm run build     # output in dist/
     npm test
+
+## Copyright
+
+© 2026 bakifitnessjnr-spec. All rights reserved. See [LICENSE](LICENSE).
