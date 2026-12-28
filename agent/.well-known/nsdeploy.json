@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "blindspot",
+      "front_man": "blindspot_guide",
+      "aliases": [
+        "blindspot",
+        "blindspot_guide"
+      ],
+      "url": "blindspot"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
