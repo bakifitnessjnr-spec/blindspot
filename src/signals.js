@@ -113,7 +113,8 @@ export function marketSignals(m, size = 500, now = Date.now()) {
   }
 
   const info = m?.info;
-  if (!info || info.top10 === null) missing('holders', 'Holder spread');
+  if (!info) missing('holders', 'Holder spread');
+  else if (info.top10 === null) add('holders', 'note', 'Holder spread: no usable figure', `${info.holders ? `${info.holders.toLocaleString('en-US')} holders. ` : ''}The data source gave no believable share for the top 10 holders, so this is unknown, not passed. Check the holders list on BscScan.`, 'A share must be between 0% and 100%.');
   else add('holders', info.top10 >= 80 ? 'bad' : info.top10 >= 50 ? 'warn' : 'ok', `Top 10 holders own ${Math.round(info.top10)}%`, `${info.holders?.toLocaleString('en-US') ?? 'Unknown number of'} holders. Pools and burn addresses may be included.`, 'Caution from 50%, danger from 80%.');
   if (info?.honeypot) add('flag', 'bad', 'GeckoTerminal flags this as a honeypot', 'An outside source says it cannot be sold.', 'Provider flag.');
   return out;
