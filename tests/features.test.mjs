@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parsePools, parseTrades, parseCandles, parseInfo, screenNewPools } from '../src/market.js';
+import { parsePools, parseTrades, parseCandles, parseInfo, screenNewPools, loadMarket } from '../src/market.js';
 import { marketSignals, verdict, repeatWallets, runUp } from '../src/signals.js';
 import { gains, csv, replay } from '../src/records.js';
 
@@ -40,4 +40,17 @@ test('first in first out gains, tax both ways, safe CSV, replay', () => {
   assert.match(csv(gains([e('2026-01-01', 'sell', 1, 9, '=cmd()')]).sales), /"'=CMD\(\)"/);
   const c = [1, 2, 3, 2, 1].map((p) => ({ c: p }));
   assert.equal(replay(c, 0.2).at, 3); assert.equal(replay(c, 0.9), null);
+});
+
+test('missing data says why, is retried alone, and has a second source for pools', async () => {
+  const asked = [];
+  const get = async (path) => { asked.push(path); if (path.endsWith('/info')) return { data: { attributes: {} } }; throw new Error('first: rate limited.'); };
+  const backup = async () => [{ pairAddress: '0xp', baseToken: { address: '0xAAA', symbol: 'A' }, quoteToken: { symbol: 'WBNB' }, liquidity: { usd: 9000 }, priceUsd: '2' }];
+  const m = await loadMarket(get, '0xaaa', backup);
+  assert.equal(m.main.reserve, 9000); assert.equal(m.errors.pools, undefined);
+  assert.match(marketSignals(m).find((f) => f.id === 'trades').detail, /rate limited/);
+  asked.length = 0;
+  const again = await loadMarket(async (p) => { asked.push(p); return { data: [] }; }, '0xaaa', backup, m);
+  assert.deepEqual(asked.filter((p) => !p.includes('trades') && !p.includes('ohlcv')), [], 'what already arrived is not fetched again');
+  assert.equal(again.main.reserve, 9000);
 });

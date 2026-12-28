@@ -4,13 +4,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 const { chromium } = await import('playwright-core');
 const fakeNet = `
-let cb=()=>{}; export const onTraffic=f=>cb=f; export const connect=async()=>{}; export const rpc=null;
+let cb=()=>{}; export const onTraffic=f=>cb=f; export const connect=async()=>{}; export const rpc=null; let fails=1; export const backupPools=async()=>[];
 export const proveRoute=async()=>({direct:'203.0.113.7',mixed:'198.51.100.20'});
 let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 export const market=async(p)=>{
  const rel={base_token:{data:{id:'bsc_0x000000000000000000000000000000000000beef'}},dex:{data:{id:'pancakeswap_v2'}}};
  if(p.includes('ohlcv')){let c=1; return {data:{attributes:{ohlcv_list:Array.from({length:96},(_,i)=>{const o=c; c=Math.max(.2,c*(1+(rnd()-.47)*.12)); return [1798000000+i*3600,o,Math.max(o,c)*1.02,Math.min(o,c)*.98,c,rnd()*9000]}).reverse()}}};}
  if(p.includes('trades')) return {data:Array.from({length:60},(_,i)=>({attributes:{tx_from_address:'0x'+String(i%9).repeat(40),to_token_address:rnd()>.5?'0x000000000000000000000000000000000000beef':'0xbnb',volume_in_usd:String(20+rnd()*500),block_number:Math.floor(i/3),block_timestamp:new Date(1798000000000+i*60000).toISOString(),tx_hash:'0xabc'}}))};
+ if(p.includes('info') && fails-->0) throw new Error('api.geckoterminal.com: it is rate limiting this mixnet exit.');
  if(p.includes('info')) return {data:{attributes:{holders:{count:812,distribution_percentage:{top_10:'63'}}}}};
  if(p.includes('new_pools')) return {data:[{attributes:{name:'GOOD / WBNB',reserve_in_usd:'22000',transactions:{h1:{buys:40,sells:21}}},relationships:rel},{attributes:{name:'THIN / WBNB',reserve_in_usd:'900',transactions:{h1:{buys:2,sells:0}}},relationships:rel}]};
  return {data:[{attributes:{address:'0xpool',reserve_in_usd:'84000',base_token_price_usd:'1.2',volume_usd:{h24:'120000'},transactions:{h1:{buyers:4,sellers:19}},pool_created_at:'2026-12-20T00:00:00Z'},relationships:rel}]};
@@ -42,6 +43,8 @@ for (const [w, h, name] of [[1200, 900, 'desk'], [390, 800, 'phone']]) {
   await page.goto('file:///tmp/ui/index.html');
   await page.fill('#address', '0x000000000000000000000000000000000000bEEF');
   await page.click('#go');
+  await page.click('text=Try the missing data again');
+  await page.waitForSelector('text=Top 10 holders');
   await page.click('text=Watch this token');
   await shot('check');
   await page.click('nav a[href="#/chart"]');
