@@ -102,7 +102,7 @@ async function newPools() {
 function privacyFacts() {
   return {
     throughTheNymMixnet: 'Every BNB Chain and market data lookup. The data providers do not see the visitor\u2019s IP address. They do see which token is asked about.',
-    notThroughTheMixnet: 'Chat messages and tool results go straight from the browser to the AI model provider the visitor chose. That provider sees the visitor\u2019s IP address, API key, questions, token addresses and check results. The mixnet hides nothing from it.',
+    notThroughTheMixnet: 'Chat messages and tool results do not use the mixnet. By default they go through this site\u2019s relay, hosted on Vercel, to the AI provider Groq. The relay sees the visitor\u2019s IP address, questions, token addresses and check results. Groq sees the questions, token addresses and check results. The visitor needs no API key.',
     moreSecretive: 'For a check that no AI provider sees, use the main Blindspot checker, which has no AI in it.',
     lookupsThisVisit: log.map(({ host, what, ok }) => ({ host, what, ok })).slice(-30),
   };
