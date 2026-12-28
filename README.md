@@ -15,8 +15,19 @@ The home page shows the last check and watched tokens, and each feature has its 
 - **Watch board** with mini charts, price-drop and change alerts while the tab is open, and wallets that recur across tokens.
 - **New pool screen**, **case file** export, and a first-in-first-out **trade record** with tax estimate and CSV.
 
+## The agent page (`agent/`)
+An open agentic website (spec MVP profile 0.3): ask about a token in plain language. One agent network,
+[`agent/blindspot.hocon`](agent/blindspot.hocon), runs in the visitor's browser with the visitor's own
+model key. Its actions (`src/agent-actions.js`) reuse the checker's code, so chain and market lookups
+still go through Nym. **The chat does not:** messages and results go straight to the chosen AI provider,
+which sees the visitor's IP address and the token asked about. The main checker uses no AI.
+
+`agent/runtime/` is the browser runtime from
+[cognizant-ai-labs/agentic-web](https://github.com/cognizant-ai-labs/agentic-web), unchanged, under its own
+licence ([`agent/runtime/LICENSE.txt`](agent/runtime/LICENSE.txt)). The copyright line below does not cover it.
+
 ## How Nym is used
-Every chain and market lookup goes through `@nymproject/mix-fetch` (`src/net.js`). There is no fallback to a direct request.
+In the checker, every chain and market lookup goes through `@nymproject/mix-fetch` (`src/net.js`). There is no fallback to a direct request.
 
 **Bypass prevention.** The app page carries a Content Security Policy that does not list any chain node or data service, so the browser itself refuses a direct request to them. The Privacy page has a button that tries one and shows the refusal. `tests/routing.test.mjs` checks the policy and that no other file makes requests.
 
