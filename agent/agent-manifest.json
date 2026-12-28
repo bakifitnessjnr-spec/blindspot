@@ -21,7 +21,7 @@
     }
   ],
   "llm_router": {
-    "base_url": "https://blindspot-relay.vercel.app/api",
+    "base_url": "https://blindspot-relay.netlify.app/api",
     "mock": false,
     "publisher_funded": true,
     "byok_router": "https://api.otari.ai/api/v1"
