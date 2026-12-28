@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "blindspot"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}
