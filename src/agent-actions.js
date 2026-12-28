@@ -1,0 +1,100 @@
+// The actions the agent page offers its model. All chain and market lookups go through
+// net.js, so they travel over the Nym mixnet exactly as in the main app.
+import { inspect, findings } from './chain.js';
+import { loadMarket, screenNewPools } from './market.js';
+import { marketSignals, verdict } from './signals.js';
+import { rpc, connect, market, backupPools, log } from './net.js';
+
+let last = null;
+
+function node(tag, text, className) {
+  const n = document.createElement(tag);
+  if (text !== undefined) n.textContent = text;
+  if (className) n.className = className;
+  return n;
+}
+// Token names come from strangers, so everything goes into the page as text.
+function show(title, lines) {
+  const box = document.querySelector('#result');
+  if (!box) return;
+  const list = node('ul');
+  for (const l of lines) list.append(node('li', l.text, l.level));
+  box.replaceChildren(node('h2', title), list);
+  box.hidden = false;
+}
+
+async function checkToken({ address, tradeUsd = 500 }) {
+  if (!/^0x[0-9a-fA-F]{40}$/.test(address)) return { ok: false, field: 'address', reason: 'That is not a BNB Smart Chain address: it needs 0x and 40 hex characters.' };
+  await connect();
+  let report;
+  try {
+    report = await inspect(rpc, address, tradeUsd);
+  } catch (e) {
+    // A wrong address is an answer; an outage is reported as unknown by the runtime.
+    if (e.network) throw e;
+    return { ok: false, field: 'address', reason: e.message };
+  }
+  const m = await loadMarket(market, report.token, backupPools);
+  const rank = { bad: 0, warn: 1, note: 2, ok: 3 };
+  const list = [...findings(report), ...marketSignals(m, tradeUsd, report.at)].sort((a, b) => rank[a.level] - rank[b.level]);
+  const call = verdict(list);
+  last = {
+    token: report.token,
+    symbol: report.symbol,
+    name: report.name,
+    tradeSizeUsd: tradeUsd,
+    call: call.call,
+    why: call.why,
+    confidence: call.confidence,
+    checkedAt: new Date(report.at).toISOString(),
+    findings: list.map(({ level, title, detail, rule }) => ({ level, title, detail, ...(rule ? { rule } : {}) })),
+    limits: 'PancakeSwap V2 pools against BNB or USDT only. Trap scan matches known function names. LP lockers are not detected.',
+  };
+  show(`${report.symbol || report.token}: ${call.call}`, list.map((f) => ({ level: f.level, text: `${f.title}. ${f.detail}` })));
+  return last;
+}
+
+async function newPools() {
+  await connect();
+  const rows = screenNewPools(await market('/new_pools', 'new pools')).slice(0, 15)
+    .map((p) => ({ name: p.name, token: p.token, liquidityUsd: Math.round(p.reserve), buys: p.buys, sells: p.sells, setAsideBecause: p.reasons }));
+  show('New pools', rows.map((p) => ({ level: p.setAsideBecause.length ? 'note' : 'ok', text: `${p.name}: $${p.liquidityUsd.toLocaleString('en-US')} liquidity${p.setAsideBecause.length ? ', set aside (' + p.setAsideBecause.join(', ') + ')' : ', passed basic tests'}` })));
+  return { pools: rows, note: 'Passing only means a pool cleared basic tests. Run a token check before trusting one.' };
+}
+
+function privacyFacts() {
+  return {
+    throughTheNymMixnet: 'Every BNB Chain and market data lookup. The data providers do not see the visitor\u2019s IP address. They do see which token is asked about.',
+    notThroughTheMixnet: 'Chat messages and tool results go straight from the browser to the AI model provider the visitor chose. That provider sees the visitor\u2019s IP address, key and questions, including token addresses.',
+    moreSecretive: 'For a check that no AI provider sees, use the main Blindspot checker, which has no AI in it.',
+    lookupsThisVisit: log.map(({ host, what, ok }) => ({ host, what, ok })).slice(-30),
+  };
+}
+
+export function registerActions(actions) {
+  const none = { type: 'object', properties: {}, additionalProperties: false };
+  actions.register({
+    name: 'check_token', effect: 'write', timeoutMs: 180000,
+    description: 'Check a BNB Smart Chain token: dry-run buy and sell, contract traps and market signals, looked up over the Nym mixnet. Shows the report on the page. Takes up to a few minutes. Call it when the visitor gives a token address. Signs and spends nothing.',
+    inputSchema: { type: 'object', additionalProperties: false, required: ['address'], properties: {
+      address: { type: 'string', minLength: 42, maxLength: 42, description: 'Token contract address from the visitor or from website_screen_new_pools.' },
+      tradeUsd: { type: 'number', minimum: 10, maximum: 100000, description: 'Trade size in US dollars. Leave out unless the visitor gave one (default 500).' },
+    } },
+    execute: checkToken,
+  });
+  actions.register({
+    name: 'screen_new_pools', effect: 'write', timeoutMs: 180000,
+    description: 'List the newest BNB Smart Chain pools with basic screening, and show them on the page. Call it when the visitor asks about new tokens or pools.',
+    inputSchema: none, execute: newPools,
+  });
+  actions.register({
+    name: 'get_last_check', effect: 'read',
+    description: 'Return the last token report made during this visit, or none. Call it for follow-up questions, since earlier tool results are not kept.',
+    inputSchema: none, execute: () => ({ report: last }),
+  });
+  actions.register({
+    name: 'get_privacy_facts', effect: 'read',
+    description: 'What stays private on this page and what does not, and the lookups made this visit. Call it for any question about privacy.',
+    inputSchema: none, execute: privacyFacts,
+  });
+}
