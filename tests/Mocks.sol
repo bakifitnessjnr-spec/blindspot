@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: UNLICENSED
 pragma solidity 0.8.26;
 // Test doubles only: a token (with optional sell tax or sell block), a pool and a router.
 contract Token {
