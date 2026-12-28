@@ -58,7 +58,11 @@ export function runUp(candles) {
 export function marketSignals(m, size = 500, now = Date.now()) {
   const out = [];
   const add = (id, level, title, detail, rule, evidence = []) => out.push({ id, level, title, detail, rule, evidence });
-  const missing = (id, title) => add(id, 'note', title + ': not checked', 'The data did not arrive, so this is unknown, not passed.', 'Needs market data.');
+  const source = { trades: 'trades', main: 'pools', pool: 'pools', liquidity: 'pools', runup: 'candles', candles: 'candles', holders: 'info' };
+  const missing = (id, title) => {
+    const why = m?.errors?.[source[id] || id];
+    add(id, 'note', title + ': not checked', `The data did not arrive, so this is unknown, not passed.${why ? ' ' + why : ''}`, 'Needs market data.');
+  };
   const trades = m?.trades, main = m?.main;
 
   if (!trades || trades.length < 20) missing('trades', 'Trading patterns');

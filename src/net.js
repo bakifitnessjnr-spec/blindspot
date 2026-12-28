@@ -1,6 +1,8 @@
 // The only file that touches the network. Everything goes through the Nym
 // mixnet; there is deliberately no direct fallback.
-import { setupMixTunnel, mixFetch } from '@nymproject/mix-fetch';
+// The Nym client is large, so it is fetched after the page is already usable.
+let nym;
+const load = () => (nym ||= import('@nymproject/mix-fetch').catch((e) => { nym = null; throw e; }));
 
 export const RPCS = ['https://bsc-dataseed.bnbchain.org', 'https://bsc-rpc.publicnode.com'];
 export const log = [];
@@ -10,7 +12,7 @@ const emit = () => listeners.forEach((f) => f(log));
 
 let tunnel;
 export function connect() {
-  tunnel ||= setupMixTunnel().catch((e) => { tunnel = null; throw Object.assign(new Error('Could not connect to the Nym network. ' + (e?.message || e)), { network: true }); });
+  tunnel ||= load().then((m) => m.setupMixTunnel()).catch((e) => { tunnel = null; throw Object.assign(new Error('Could not connect to the Nym network. ' + (e?.message || e)), { network: true }); });
   return tunnel;
 }
 
@@ -21,7 +23,7 @@ export async function privateFetch(url, init, what, limit = 45000) {
   const start = performance.now();
   try {
     const res = await Promise.race([
-      mixFetch(url, init),
+      load().then((m) => m.mixFetch(url, init)),
       new Promise((_, no) => setTimeout(() => no(new Error(`timed out after ${limit / 1000} s`)), limit)),
     ]);
     entry.ok = res.ok;
@@ -74,11 +76,28 @@ export function rpc(method, params) {
   });
 }
 
-export async function market(path, what) {
-  const res = await privateFetch('https://api.geckoterminal.com/api/v2/networks/bsc' + path, { headers: { Accept: 'application/json' } }, what);
-  if (!res.ok) throw new Error(res.status === 429 ? 'GeckoTerminal is rate limiting this exit. Try again in a minute.' : `GeckoTerminal answered ${res.status}`);
-  return res.json();
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+export const WAITS = [3000, 8000];
+
+/** A read from a market data service. Mixnet exits are shared, so a refusal is often gone a few seconds later. */
+async function marketFetch(url, what) {
+  for (let attempt = 0; ; attempt++) {
+    let why;
+    try {
+      const res = await privateFetch(url, { headers: { Accept: 'application/json' } }, attempt ? `${what}, try ${attempt + 1}` : what, 30000);
+      if (res.ok) return await res.json();
+      why = res.status === 429 ? 'it is rate limiting this mixnet exit' : `it answered ${res.status}`;
+      if (res.status === 404) attempt = WAITS.length;
+    } catch (e) {
+      why = /timed out/.test(e.message) ? 'it timed out' : 'the request did not get through';
+    }
+    if (attempt >= WAITS.length) throw new Error(`${new URL(url).host}: ${why}.`);
+    await pause(WAITS[attempt]);
+  }
 }
+export const market = (path, what) => marketFetch('https://api.geckoterminal.com/api/v2/networks/bsc' + path, what);
+/** Second source for pool size and price when the first one does not serve us. */
+export const backupPools = (token) => marketFetch('https://api.dexscreener.com/token-pairs/v1/bsc/' + token, 'pools, backup source');
 
 /** Ask the same "what is my IP" page directly and through the mixnet. */
 export async function proveRoute() {

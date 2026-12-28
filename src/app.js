@@ -3,7 +3,7 @@ import { loadMarket, candles, screenNewPools } from './market.js';
 import { marketSignals, verdict, wallets, repeatWallets } from './signals.js';
 import { gains, csv, caseFile, replay } from './records.js';
 import { drawCandles, fmtPrice } from './chart.js';
-import { rpc, connect, market, proveRoute, onTraffic } from './net.js';
+import { rpc, connect, market, backupPools, proveRoute, onTraffic } from './net.js';
 
 const $ = (s) => document.querySelector(s);
 // Token names and error text come from strangers, so everything goes in as text, never as HTML.
@@ -84,7 +84,7 @@ function renderHome() {
 async function fullCheck(address, usd) {
   const report = await inspect(rpc, address, usd, step);
   step('Reading trades and price history');
-  const m = await loadMarket(market, report.token);
+  const m = await loadMarket(market, report.token, backupPools);
   report.ladder = [];
   if (report.market && report.exit?.ran) {
     step('Testing smaller and larger trades');
@@ -95,10 +95,14 @@ async function fullCheck(address, usd) {
     }
     report.ladder = [...report.ladder, report.exit].sort((a, b) => a.usdIn - b.usdIn);
   }
+  return assess(report, m, usd);
+}
+
+function assess(report, m, usd) {
   const list = [...findings(report), ...marketSignals(m, usd, report.at)];
   const rank = { bad: 0, warn: 1, note: 2, ok: 3 };
   list.sort((a, b) => rank[a.level] - rank[b.level]);
-  return { report, m, list, call: verdict(list) };
+  return { report, m, list, usd, call: verdict(list) };
 }
 
 function snapshot(c, before) {
@@ -139,6 +143,11 @@ function countUp(node, to) {
   setTimeout(() => { done = true; node.textContent = money(to); }, 900);
 }
 
+const retry = (c) => job('Fetching the missing data', async () => {
+  const m = await loadMarket(market, c.report.token, backupPools, c.m);
+  latest = assess(c.report, m, c.usd); render(latest); keep(latest);
+});
+
 function render(c) {
   const { report: r, m, list, call } = c, out = $('#report'), x = r.exit;
   const got = el('b');
@@ -174,7 +183,9 @@ function render(c) {
     el('div', { className: 'money' }, got, el('span', { textContent: sold ? `back from a ${money(x.usdIn)} buy and immediate sell` : 'for the dry-run round trip' })),
     r.ladder.length > 1 && el('div', { className: 'ladder' }, ...r.ladder.map((l) => el('div', {}, el('span', { textContent: `${money(l.usdIn)} trade` }), el('b', { textContent: l.stage === 0 ? money(l.usdBack) : 'fails' }), el('span', { textContent: l.stage === 0 ? `${(l.loss * 100).toFixed(1)}% lost` : 'dry run' })))),
     r.ladder.length > 1 && el('p', { textContent: safe ? `Largest tested size losing under 5%: ${money(safe.usdIn)}.` : 'Every tested size lost 5% or more.' }),
-    el('div', { className: 'tools' }, watch, el('a', { href: '#/chart', textContent: 'See the block chart' })), rows);
+    el('div', { className: 'tools' }, watch, el('a', { href: '#/chart', textContent: 'See the block chart' })),
+    Object.keys(m.errors || {}).length > 0 && el('div', { className: 'tools' }, el('span', { textContent: 'Some market data did not arrive.' }), btn('Try the missing data again', () => retry(c), { className: 'net primary' })),
+    rows);
   onPage('chartpage', chartBox);
   onPage('positionpage', positionBox(r));
   onPage('casepage', note, download);
@@ -183,6 +194,7 @@ function render(c) {
   redraw = () => {};
   if (m.main) chart(chartBox, m, r.token);
   else chartBox.append(el('p', { textContent: 'No price history arrived for this token.' }));
+  if (!m.candles?.length) chartBox.append(btn('Try again', () => retry(c), { className: 'net' }));
 }
 
 function chart(box, m, token) {

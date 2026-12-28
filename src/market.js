@@ -47,17 +47,34 @@ export async function candles(get, pool, token, tf = '1h') {
   return parseCandles(await get(`/pools/${pool}/ohlcv/${TIMEFRAMES[tf]}limit=96&currency=usd&token=${token.toLowerCase()}`, `${tf} candles`));
 }
 
-export async function loadMarket(get, token) {
+export function parseBackupPools(json, token) {
   const t = token.toLowerCase();
-  const settle = (p) => p.catch(() => null);
-  const pools = await settle(get(`/tokens/${t}/pools`, 'pools').then((j) => parsePools(j, t)));
+  return (Array.isArray(json) ? json : []).filter((p) => String(p.baseToken?.address).toLowerCase() === t).map((p) => ({
+    address: p.pairAddress, name: `${p.baseToken.symbol} / ${p.quoteToken?.symbol}`, isBase: true, dex: [p.dexId, ...(p.labels || [])].join(' '),
+    reserve: num(p.liquidity?.usd) || 0, volume24: num(p.volume?.h24), price: num(p.priceUsd),
+    change1: num(p.priceChange?.h1), change6: num(p.priceChange?.h6), change24: num(p.priceChange?.h24),
+    // This source counts trades, not wallets, so buyer and seller counts stay unknown.
+    buyers1: null, sellers1: null, created: num(p.pairCreatedAt),
+  })).sort((x, y) => y.reserve - x.reserve);
+}
+
+/** Fetches whatever `have` is missing and records why anything still is. */
+export async function loadMarket(get, token, backup = null, have = {}) {
+  const t = token.toLowerCase(), errors = {};
+  const settle = (key, p) => p.catch((e) => { errors[key] = e.message; return null; });
+  let pools = have.pools?.length ? have.pools : await settle('pools', get(`/tokens/${t}/pools`, 'pools').then((j) => parsePools(j, t)));
+  if (!pools?.length && backup) {
+    const second = await settle('pools', backup(t).then((j) => parseBackupPools(j, t)));
+    if (second?.length) { pools = second; delete errors.pools; }
+  }
   const main = pools?.[0];
   const [trades, hourly, info] = await Promise.all([
-    main ? settle(get(`/pools/${main.address}/trades`, 'recent trades').then((j) => parseTrades(j, t))) : null,
-    main ? settle(candles(get, main.address, t, '1h')) : null,
-    settle(get(`/tokens/${t}/info`, 'holder spread').then(parseInfo)),
+    have.trades || (main ? settle('trades', get(`/pools/${main.address}/trades`, 'recent trades').then((j) => parseTrades(j, t))) : null),
+    have.candles?.length ? have.candles : main ? settle('candles', candles(get, main.address, t, '1h')) : null,
+    have.info || settle('info', get(`/tokens/${t}/info`, 'holder spread').then(parseInfo)),
   ]);
-  return { pools, main: main || null, trades, candles: hourly, info };
+  if (!main) errors.trades = errors.candles = errors.pools || 'No pool was listed for this token.';
+  return { pools, main: main || null, trades, candles: hourly, info, errors };
 }
 
 export function screenNewPools(json) {
