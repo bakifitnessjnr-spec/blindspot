@@ -99,7 +99,8 @@ body > dialog button { margin-right: 8px; }
 
 @media (max-width:700px){.assistant-panels{grid-template-columns:1fr}}
 
-/* Developer view and model label: admin only (see site.js). */
+/* Developer view, model label and AI settings: admin only (see site.js). */
 html:not([data-admin]) #agent-app .ns-devtoggle,
 html:not([data-admin]) #agent-app .ns-llmbadge,
+html:not([data-admin]) #agent-app [data-ns-slot="settings"],
 html:not([data-admin]) #agent-app .ns-dev { display: none !important; }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="connect-src 'self' data: blob: wss: https://validator.nymtech.net https://*.nymtech.net https://nymvpn.com https://nym-frontdoor.vercel.app https://nym-frontdoor.global.ssl.fastly.net https://nymvpn-frontdoor.global.ssl.fastly.net https://cdn1.media-platform.net https://edge1.streaming-gateway.com https://1.1.1.1 https://8.8.8.8 https://9.9.9.9 https://www.cloudflare.com https://api.otari.ai https://eu.api.otari.ai https://openrouter.ai https://otari.ai https://eu.api.openai.com https://us.api.openai.com https://api.openai.com https://api.anthropic.com https://api.groq.com https://generativelanguage.googleapis.com">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://blindspot-relay.vercel.app data: blob: wss: https://validator.nymtech.net https://*.nymtech.net https://nymvpn.com https://nym-frontdoor.vercel.app https://nym-frontdoor.global.ssl.fastly.net https://nymvpn-frontdoor.global.ssl.fastly.net https://cdn1.media-platform.net https://edge1.streaming-gateway.com https://1.1.1.1 https://8.8.8.8 https://9.9.9.9 https://www.cloudflare.com https://api.otari.ai https://eu.api.otari.ai https://openrouter.ai https://otari.ai https://eu.api.openai.com https://us.api.openai.com https://api.openai.com https://api.anthropic.com https://api.groq.com https://generativelanguage.googleapis.com">
 <title>Blindspot agent: ask about a BNB Chain token</title>
 <link rel="stylesheet" href="assistant.css">
 <script type="module" src="site.js"></script>
@@ -15,7 +15,7 @@
 <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
   <h2 id="assistant-heading">Ask Blindspot</h2>
   <p>Find out what could go wrong with a BNB Chain token, in plain words.</p>
-  <p class="assistant-note"><strong>Privacy:</strong> chain and market lookups go through the Nym mixnet. Your chat goes straight to the AI provider you pick below, which sees your IP address and what you ask. For a check with no AI, use the <a href="../">main checker</a>.</p>
+  <p class="assistant-note"><strong>Privacy:</strong> chain and market lookups go through the Nym mixnet. Your chat is not on the mixnet: it goes through this site's relay (hosted on Vercel), which sees your IP address and what you ask, to the AI provider Groq, which sees what you ask. For a check with no AI, use the <a href="../">main checker</a>.</p>
   <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
   <div id="agent-app">
     <div data-ns-slot="header"></div>
