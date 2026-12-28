@@ -39,4 +39,4 @@ The dry run is made by a contract, so tokens that block contracts can look unsel
 
 ## Copyright
 
-© 2026 bakifitnessjnr-spec. All rights reserved. See [LICENSE](LICENSE).
+© 2026 Alexander John. All rights reserved. See [LICENSE](LICENSE).
