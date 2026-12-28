@@ -5,6 +5,8 @@ Check a BNB Smart Chain token without telling data providers who is asking.
 Built for the BNB Privacy Hackathon, Nym track (December 2026).
 
 ## What it does
+The home page shows the last check and watched tokens, and each feature has its own page.
+
 - **Exit test** at half, one and three times your size: buy and sell in one `eth_call` with a state override. Nothing is signed or spent.
 - **Contract traps**: mint, block, pause, tax and limit functions, upgradeable proxies, owner holdings, burned pool tokens.
 - **Market signals**: wallet concentration, round trips, repeated sizes, same-block groups, possible sandwiches, volume against liquidity, cross-pool price gaps, pool age, pump-and-dump shape, holder spread. Missing data is shown as not checked.
