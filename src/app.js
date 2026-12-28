@@ -49,10 +49,35 @@ async function job(label, work) {
   setBusy(false);
 }
 
-function show(view) {
-  for (const b of document.querySelectorAll('[data-view]')) b.toggleAttribute('aria-current', b.dataset.view === view);
-  for (const v of ['check', 'watch', 'scout', 'records']) $('#v-' + v).hidden = v !== view;
-  if (view === 'watch') renderWatch();
+// ---------- pages ----------
+const PAGES = ['home', 'check', 'chart', 'traders', 'position', 'case', 'watch', 'pools', 'records', 'privacy'];
+const TOKEN_PAGES = ['check', 'chart', 'traders', 'position', 'case'];
+const page = () => (PAGES.includes(location.hash.slice(2)) ? location.hash.slice(2) : 'home');
+const go = (name) => { if (page() === name) route(); else location.hash = '#/' + name; };
+let redraw = () => {}, latest = null;
+
+function route() {
+  const name = page();
+  for (const a of document.querySelectorAll('nav a')) {
+    a.toggleAttribute('aria-current', a.hash === '#/' + name);
+    if (a.hash === '#/' + name) a.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  for (const p of PAGES) $('#v-' + p).hidden = p !== name;
+  const slot = $('#v-' + name + ' .slot');
+  if (slot) slot.append($('#ask'));
+  document.title = `${$('nav a[aria-current]').textContent.trim()} · Blindspot`;
+  scrollTo(0, 0);
+  if (name === 'chart') redraw(); // a hidden canvas has no size, so draw once it is on screen
+  if (name === 'watch') renderWatch();
+  if (name === 'home') renderHome();
+}
+
+function renderHome() {
+  const box = $('#summary'), list = load('watch');
+  fill(box,
+    latest && el('a', { className: 'card latest', href: '#/check' }, el('strong', { textContent: `Last check: ${latest.report.symbol || short(latest.report.token)}` }), el('span', { className: 'call ' + latest.call.level, textContent: latest.call.call })),
+    list.length > 0 && el('a', { className: 'card latest', href: '#/watch' }, el('strong', { textContent: 'Watching' }),
+      ...list.slice(0, 4).map((w) => el('span', { textContent: `${w.symbol || short(w.token)}: ${w.price ? fmtPrice(w.price) : 'no price'}, ${w.call?.call || 'not checked'}` }))));
 }
 
 // ---------- checking ----------
@@ -96,10 +121,11 @@ function keep(c) {
 }
 
 const check = (address, usd) => job('Connecting', async () => {
-  show('check');
-  $('#report').hidden = true;
+  const stay = TOKEN_PAGES.includes(page()) ? page() : 'check';
+  go(stay);
+  for (const a of ['report', 'chartpage', 'traderspage', 'positionpage', 'casepage']) $('#' + a).hidden = true;
   const c = await fullCheck(address, usd);
-  render(c); keep(c);
+  latest = c; render(c); keep(c);
 });
 
 function countUp(node, to) {
@@ -137,20 +163,23 @@ function render(c) {
     a.click(); URL.revokeObjectURL(a.href);
   });
 
-  fill(out, 
-    el('h2', { textContent: `${r.name || 'Unnamed token'}${r.symbol ? ` (${r.symbol})` : ''}` }),
-    el('div', { className: 'addr', textContent: r.token }),
+  const head = () => el('div', {}, el('h2', { textContent: `${r.name || 'Unnamed token'}${r.symbol ? ` (${r.symbol})` : ''}` }), el('div', { className: 'addr', textContent: r.token }));
+  const onPage = (id, ...kids) => { const node = $('#' + id); fill(node, head(), ...kids); node.hidden = false; };
+  onPage('report',
     el('div', { className: 'call ' + call.level, textContent: call.call }),
     el('div', { className: 'addr', textContent: `${call.why} Confidence: ${call.confidence.toLowerCase()}.` }),
     el('div', { className: 'money' }, got, el('span', { textContent: sold ? `back from a ${money(x.usdIn)} buy and immediate sell` : 'for the dry-run round trip' })),
     r.ladder.length > 1 && el('div', { className: 'ladder' }, ...r.ladder.map((l) => el('div', {}, el('span', { textContent: `${money(l.usdIn)} trade` }), el('b', { textContent: l.stage === 0 ? money(l.usdBack) : 'fails' }), el('span', { textContent: l.stage === 0 ? `${(l.loss * 100).toFixed(1)}% lost` : 'dry run' })))),
     r.ladder.length > 1 && el('p', { textContent: safe ? `Largest tested size losing under 5%: ${money(safe.usdIn)}.` : 'Every tested size lost 5% or more.' }),
-    chartBox, watch, rows,
-    positionBox(r), el('h3', { textContent: 'Case file' }), note, download,
-    tradersBox(m));
-  out.hidden = false;
+    el('div', { className: 'tools' }, watch, el('a', { href: '#/chart', textContent: 'See the block chart' })), rows);
+  onPage('chartpage', chartBox);
+  onPage('positionpage', positionBox(r));
+  onPage('casepage', note, download);
+  onPage('traderspage', tradersBox(m) || el('p', { textContent: 'No recent trades arrived for this token.' }));
   if (sold) countUp(got, x.usdBack);
+  redraw = () => {};
   if (m.main) chart(chartBox, m, r.token);
+  else chartBox.append(el('p', { textContent: 'No price history arrived for this token.' }));
 }
 
 function chart(box, m, token) {
@@ -174,6 +203,7 @@ function chart(box, m, token) {
     said.textContent = hit ? `Selling after a ${pick.value}% fall from the high would have exited at ${fmtPrice(hit.price)}, ${Math.abs(Math.round(hit.versusHolding * 100))}% ${hit.versusHolding >= 0 ? 'above' : 'below'} where it is now. Ignores fees and slippage.` : `It never fell ${pick.value}% from a high in these candles.`;
     draw();
   });
+  redraw = draw;
   box.replaceChildren(el('div', { className: 'tools' }, ...frames), canvas, readout, el('div', { className: 'tools' }, el('span', { textContent: 'What if I had sold on a fall of' }), pick, el('span', { textContent: '%' }), run), said);
   draw();
 }
@@ -191,7 +221,7 @@ function positionBox(r) {
       el('div', { className: 'ladder' }, ...p.quotes.map((q) => el('div', {}, el('span', { textContent: `Sell ${q.part}%` }), el('b', { textContent: q.usd === null ? 'no quote' : money(q.usd) })))),
       paid > 0 && all !== null && all !== undefined && el('p', { textContent: `Against ${money(paid)} paid, selling all now is a ${all >= paid ? 'gain' : 'loss'} of ${money(Math.abs(all - paid))}.` }));
   }), { className: 'net' });
-  return el('div', {}, el('h3', { textContent: 'Your position' }), el('p', { textContent: 'Optional. This sends the address through the mixnet, so the node learns someone asked about this wallet and token together.' }),
+  return el('div', {}, el('p', { textContent: 'Optional. This sends the address through the mixnet, so the node learns someone asked about this wallet and token together.' }),
     el('div', { className: 'tools' }, input, el('span', { textContent: 'Paid $' }), cost, go), result);
 }
 
@@ -202,7 +232,7 @@ function tradersBox(m) {
     ...w.trades.slice(-15).reverse().map((t) => el('tr', {}, el('td', { textContent: new Date(t.time).toLocaleTimeString() }), el('td', { textContent: t.side === 'buy' ? 'Bought' : 'Sold' }), el('td', { className: 'n', textContent: money(t.usd) }),
       el('td', {}, el('a', { href: 'https://bscscan.com/tx/' + encodeURIComponent(t.tx), target: '_blank', rel: 'noreferrer noopener', textContent: 'proof' })))))));
   const max = Math.max(...list.map((w) => w.bought + w.sold)) || 1;
-  return el('div', {}, el('h3', { textContent: 'Who is trading it' }), el('div', { className: 'scroll' }, el('table', {},
+  return el('div', {}, el('div', { className: 'scroll' }, el('table', {},
     el('tr', {}, el('th', { textContent: 'Wallet' }), el('th', { textContent: 'Share' }), el('th', { className: 'n', textContent: 'Bought' }), el('th', { className: 'n', textContent: 'Sold' })),
     ...list.map((w) => {
       const bar = el('div'); bar.style.cssText = `height:10px;background:var(--violet);width:${Math.max(3, ((w.bought + w.sold) / max) * 100)}%`;
@@ -224,7 +254,7 @@ function renderWatch() {
       el('div', { className: 'addr', textContent: w.price ? `${fmtPrice(w.price)}, ${move >= 0 ? 'up' : 'down'} ${Math.abs(move).toFixed(1)}% since watching` : 'No price' }),
       el('div', { className: 'call ' + (w.call?.level || 'note'), textContent: w.call?.call || 'Not checked' }), canvas,
       el('p', { className: 'addr', textContent: w.changed?.length ? 'Changed: ' + w.changed.join('. ') : `Checked ${new Date(w.at).toLocaleString()}` }),
-      el('div', { className: 'tools' }, btn('Open', () => { $('#address').value = w.token; check(w.token, w.exit?.usdIn || 500); }, { className: 'net' }),
+      el('div', { className: 'tools' }, btn('Open', () => { $('#address').value = w.token; go('check'); check(w.token, w.exit?.usdIn || 500); }, { className: 'net' }),
         btn('Stop watching', () => { save('watch', load('watch').filter((x) => x.token !== w.token)); renderWatch(); }))));
     drawCandles(canvas, w.candles || []);
   }
@@ -247,7 +277,7 @@ const scan = () => job('Screening', async () => {
   const passed = rows.filter((p) => !p.reasons.length), dropped = rows.filter((p) => p.reasons.length);
   const item = (p) => el('li', { className: p.reasons.length ? 'note' : 'ok' }, el('span', { textContent: p.reasons.length ? 'Set aside' : 'Passed' }), el('div', { textContent: p.name }),
     el('small', { textContent: `${money(p.reserve)} liquidity, ${p.buys} buys and ${p.sells} sells this hour, ${p.dex}${p.reasons.length ? '. ' + p.reasons.join(', ') : ''}` }),
-    !p.reasons.length && btn('Check it', () => { $('#address').value = p.token; check(p.token, 500); }, { className: 'net' }));
+    !p.reasons.length && btn('Check it', () => { $('#address').value = p.token; go('check'); check(p.token, 500); }, { className: 'net' }));
   $('#pools').replaceChildren(el('div', { className: 'card' }, el('p', { textContent: `${passed.length} passed, ${dropped.length} set aside. Passing only means it cleared these basic tests.` }), el('ul', { className: 'findings' }, ...[...passed, ...dropped].map(item))));
 });
 
@@ -271,7 +301,7 @@ onTraffic((log) => {
     el('td', { className: 'n', textContent: l.ms === null ? 'on its way' : `${(l.ms / 1000).toFixed(1)} s${l.ok ? '' : ', failed'}` }))));
 });
 
-for (const b of document.querySelectorAll('[data-view]')) b.onclick = () => show(b.dataset.view);
+addEventListener('hashchange', route);
 $('#form').onsubmit = (e) => { e.preventDefault(); check($('#address').value.trim(), Number(new FormData(e.target).get('usd'))); };
 $('#trade').onsubmit = (e) => {
   e.preventDefault();
@@ -299,5 +329,5 @@ $('#prove').onclick = () => {
     p.hidden = false;
   });
 };
-addEventListener('resize', () => renderWatch());
-renderWatch(); renderGains();
+addEventListener('resize', () => { renderWatch(); if (page() === 'chart') redraw(); });
+renderWatch(); renderGains(); route();

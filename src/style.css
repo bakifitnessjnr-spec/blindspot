@@ -78,3 +78,18 @@ h3{font-size:1.05rem;margin:26px 0 8px}
 [hidden]{display:none!important}
 td button{white-space:nowrap;padding:6px 10px;font-size:13px}
 @media (max-width:520px){header nav{order:3}header{gap:8px}}
+header{flex-wrap:wrap}
+nav{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;gap:4px;padding-bottom:4px}
+nav a{white-space:nowrap;text-decoration:none;color:var(--soft);padding:8px 14px;border-radius:4px;font-weight:600;font-size:14px}
+nav a[aria-current]{background:var(--ink);color:#fff}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:24px}
+.tiles a,.latest{display:flex;flex-direction:column;gap:4px;text-decoration:none;color:var(--ink);background:var(--paper);border-radius:6px;padding:18px}
+.tiles a:hover,.latest:hover{outline:2px solid var(--violet)}
+.tiles strong{font-size:1.1rem;color:var(--violet)}
+.tiles span{font-size:14px;color:var(--soft)}
+.latest .call{font-size:1.05rem;margin:0}
+.slot{margin-bottom:20px}
+.slot:empty{margin:0}
+article{background:var(--paper);border-radius:6px;padding:20px 24px;margin-bottom:20px}
+section:not([hidden]){animation:rise .3s both}
+@media (min-width:700px){nav{flex-wrap:wrap;overflow:visible}}

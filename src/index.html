@@ -10,21 +10,27 @@
 <body>
 <header>
   <strong class="brand">Blindspot</strong>
-  <nav aria-label="Sections">
-    <button type="button" data-view="check" aria-current="page">Check</button>
-    <button type="button" data-view="watch">Watching <span id="watchcount"></span></button>
-    <button type="button" data-view="scout">New pools</button>
-    <button type="button" data-view="records">My trades</button>
-  </nav>
   <span id="status" role="status">Not connected to the mixnet</span>
+  <nav aria-label="Features">
+    <a href="#/home">Home</a>
+    <a href="#/check">Token check</a>
+    <a href="#/chart">Block chart</a>
+    <a href="#/traders">Traders</a>
+    <a href="#/position">My position</a>
+    <a href="#/case">Case file</a>
+    <a href="#/watch">Watching <span id="watchcount"></span></a>
+    <a href="#/pools">New pools</a>
+    <a href="#/records">Trades and tax</a>
+    <a href="#/privacy">Privacy</a>
+  </nav>
 </header>
 <main>
   <p id="message" role="alert" hidden></p>
 
-  <section id="v-check">
-    <div class="ask">
-      <h1>Check a token without telling anyone you’re looking.</h1>
-      <p>A dry-run buy and sell, contract traps, trading patterns and price history, with every lookup sent through the Nym mixnet. No wallet connection, nothing spent.</p>
+    <section id="v-home">
+    <h1>Check a token without telling anyone you’re looking.</h1>
+    <p>A dry-run buy and sell, contract traps, trading patterns and price history, with every lookup sent through the Nym mixnet. No wallet connection, nothing spent.</p>
+    <div class="slot"><div id="ask" class="ask">
       <form id="form">
         <label for="address">Token address on BNB Smart Chain</label>
         <div class="row">
@@ -41,20 +47,56 @@
       <ol class="route" aria-label="Path each lookup takes">
         <li>Your browser</li><li>Entry gateway</li><li>Mix nodes</li><li>Exit</li><li>BNB Chain</li>
       </ol>
+    
+    </div></div>
+    <div id="summary"></div>
+    <h2>Everything you can do</h2>
+    <div class="tiles">
+      <a href="#/check"><strong>Token check</strong><span>Test a buy and sell, and see the warnings</span></a>
+      <a href="#/chart"><strong>Block chart</strong><span>Candlesticks, volume and sell replay</span></a>
+      <a href="#/traders"><strong>Traders</strong><span>Who is buying and selling it</span></a>
+      <a href="#/position"><strong>My position</strong><span>What your wallet would get on selling</span></a>
+      <a href="#/case"><strong>Case file</strong><span>Save the findings with your notes</span></a>
+      <a href="#/watch"><strong>Watching</strong><span>Your tokens, with alerts</span></a>
+      <a href="#/pools"><strong>New pools</strong><span>Fresh pools, screened</span></a>
+      <a href="#/records"><strong>Trades and tax</strong><span>Gains, tax estimate and CSV</span></a>
+      <a href="#/privacy"><strong>Privacy</strong><span>What stays hidden, and proof of the route</span></a>
     </div>
+  </section>
+
+  <section id="v-check" hidden>
+    <h1>Token check</h1>
+    <p>The dry-run result and every warning.</p>
+    <div class="slot"></div>
     <article id="report" hidden></article>
-    <div class="card">
-      <h2>What stays private</h2>
-      <dl>
-        <dt>Hidden from the data providers</dt><dd>Your IP address. They see a request from a mixnet exit.</dd>
-        <dt>Still visible to them</dt><dd>The token you look up, and any wallet address you choose to check.</dd>
-        <dt>Still visible to your network</dt><dd>That you use Nym, and that you loaded this page.</dd>
-        <dt>Kept on this device</dt><dd>Your watch list and trades. There is no server of ours.</dd>
-      </dl>
-      <button type="button" id="prove">Show my route is different</button>
-      <p id="proof" hidden></p>
-      <details><summary>Lookups sent this visit (<span id="count">0</span>)</summary><div class="scroll"><table id="traffic"></table></div></details>
-    </div>
+  </section>
+
+  <section id="v-chart" hidden>
+    <h1>Block chart</h1>
+    <p>Each block is one period of trading: green rose, red fell.</p>
+    <div class="slot"></div>
+    <article id="chartpage" hidden></article>
+  </section>
+
+  <section id="v-traders" hidden>
+    <h1>Traders</h1>
+    <p>The wallets doing the most trading recently.</p>
+    <div class="slot"></div>
+    <article id="traderspage" hidden></article>
+  </section>
+
+  <section id="v-position" hidden>
+    <h1>My position</h1>
+    <p>What a wallet would be quoted for selling this token.</p>
+    <div class="slot"></div>
+    <article id="positionpage" hidden></article>
+  </section>
+
+  <section id="v-case" hidden>
+    <h1>Case file</h1>
+    <p>Add your notes and save the findings.</p>
+    <div class="slot"></div>
+    <article id="casepage" hidden></article>
   </section>
 
   <section id="v-watch" hidden>
@@ -68,7 +110,7 @@
     <div id="repeat" class="card" hidden></div>
   </section>
 
-  <section id="v-scout" hidden>
+  <section id="v-pools" hidden>
     <h1>New pools, screened</h1>
     <p>The newest BNB Chain pools, with the ones that fail basic tests set aside and the reason shown.</p>
     <button type="button" id="scan" class="primary">Screen new pools</button>
@@ -89,6 +131,22 @@
     <div class="card">
       <label>Your tax rate <input type="number" id="rate" min="0" max="60" value="0"> %</label>
       <div id="gains"></div>
+    </div>
+  </section>
+
+  <section id="v-privacy" hidden>
+    <h1>Privacy</h1>
+    <div class="card">
+      <h2>What stays private</h2>
+      <dl>
+        <dt>Hidden from the data providers</dt><dd>Your IP address. They see a request from a mixnet exit.</dd>
+        <dt>Still visible to them</dt><dd>The token you look up, and any wallet address you choose to check.</dd>
+        <dt>Still visible to your network</dt><dd>That you use Nym, and that you loaded this page.</dd>
+        <dt>Kept on this device</dt><dd>Your watch list and trades. There is no server of ours.</dd>
+      </dl>
+      <button type="button" id="prove">Show my route is different</button>
+      <p id="proof" hidden></p>
+      <details><summary>Lookups sent this visit (<span id="count">0</span>)</summary><div class="scroll"><table id="traffic"></table></div></details>
     </div>
   </section>
 </main>
